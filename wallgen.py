@@ -53,6 +53,23 @@ MAX_POINTS = 20000
 MIN_POINTS = 3
 
 
+def parse_hex_color(value):
+    """Parse a '#RRGGBB' color string into an (r, g, b) tuple.
+
+    Returns None for anything else (missing '#', wrong length,
+    non-hex digits) so callers can report a clean error.
+    """
+    if not isinstance(value, str) or not value.startswith("#"):
+        return None
+    try:
+        raw = bytes.fromhex(value[1:])
+    except ValueError:
+        return None
+    if len(raw) != 3:
+        return None
+    return tuple(raw)
+
+
 @click.group(context_settings=CONTEXT_SETTINGS)
 def cli():
     """CLI entry point group"""
@@ -157,11 +174,11 @@ def poly(
             logger.error(error)
             click.secho(error, fg="red", err=True)
             sys.exit(1)
-        try:
-            cs = [tuple(bytes.fromhex(c[1:])) for c in colors]
-        except Exception as e:
-            logger.error(e)
-            click.secho("Invalid color hex", fg="red", err=True)
+        cs = [parse_hex_color(c) for c in colors]
+        if any(c is None for c in cs):
+            error = "Invalid color hex"
+            logger.error(error)
+            click.secho(error, fg="red", err=True)
             sys.exit(1)
         img = nGradient(nside, *cs)
     else:
@@ -179,16 +196,13 @@ def poly(
         img = swirl_image(img, swirl)
 
     if not only_color:
-        if outline:
-            if isinstance(outline, tuple):
-                pass
-            else:
-                try:
-                    outline = tuple(bytes.fromhex(outline[1:]))
-                except Exception as e:
-                    logger.error(e)
-                    click.secho("Invalid color hex", fg="red", err=True)
-                    sys.exit(1)
+        if outline and not isinstance(outline, tuple):
+            outline = parse_hex_color(outline)
+            if outline is None:
+                error = "Invalid color hex"
+                logger.error(error)
+                click.secho(error, fg="red", err=True)
+                sys.exit(1)
 
         print("Preparing image", end="")
         pts = genPoints(points, nside, nside)
@@ -329,11 +343,11 @@ def shape(
             logger.error(error)
             click.secho(error, fg="red", err=True)
             sys.exit(1)
-        try:
-            cs = [tuple(bytes.fromhex(c[1:])) for c in colors]
-        except Exception as e:
-            logger.error(e)
-            click.secho("Invalid color hex", fg="red", err=True)
+        cs = [parse_hex_color(c) for c in colors]
+        if any(c is None for c in cs):
+            error = "Invalid color hex"
+            logger.error(error)
+            click.secho(error, fg="red", err=True)
             sys.exit(1)
         img = nGradient(side, *cs)
     else:
@@ -345,16 +359,13 @@ def shape(
     if swirl:
         img = swirl_image(img, swirl)
 
-    if outline:
-        if isinstance(outline, tuple):
-            pass
-        else:
-            try:
-                outline = tuple(bytes.fromhex(outline[1:]))
-            except Exception as e:
-                logger.error(e)
-                click.secho("Invalid color hex", fg="red", err=True)
-                sys.exit(1)
+    if outline and not isinstance(outline, tuple):
+        outline = parse_hex_color(outline)
+        if outline is None:
+            error = "Invalid color hex"
+            logger.error(error)
+            click.secho(error, fg="red", err=True)
+            sys.exit(1)
 
     print("Preparing image", end="")
 
@@ -527,16 +538,13 @@ def pic_poly(image, points, show, outline, name, smart, set_wall):
     # width += wshift*1
     # height += hshift*2
 
-    if outline:
-        if isinstance(outline, tuple):
-            pass
-        else:
-            try:
-                outline = tuple(bytes.fromhex(outline[1:]))
-            except Exception as e:
-                logger.error(e)
-                click.secho("Invalid color hex", fg="red", err=True)
-                sys.exit(1)
+    if outline and not isinstance(outline, tuple):
+        outline = parse_hex_color(outline)
+        if outline is None:
+            error = "Invalid color hex"
+            logger.error(error)
+            click.secho(error, fg="red", err=True)
+            sys.exit(1)
 
     print("Preparing image", end="")
 
@@ -648,17 +656,13 @@ def pic_shape(image, shape, show, outline, name, percent, set_wall):
     width = img.width
     height = img.height
 
-    if outline:
-        if isinstance(outline, tuple):
-            pass
-        else:
-            try:
-                outline = tuple(bytes.fromhex(outline[1:]))
-            except Exception as e:
-                logger.error(type(e).__name__)
-                logger.error(e)
-                click.secho("Invalid color hex", fg="red", err=True)
-                sys.exit(1)
+    if outline and not isinstance(outline, tuple):
+        outline = parse_hex_color(outline)
+        if outline is None:
+            error = "Invalid color hex"
+            logger.error(error)
+            click.secho(error, fg="red", err=True)
+            sys.exit(1)
 
     print("Preparing image", end="")
 
