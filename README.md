@@ -17,23 +17,24 @@ Generates HQ poly wallpapers
 
 ## Installation
 
-**Requires Python 3**
+**Requires Python 3.12+** and [uv](https://docs.astral.sh/uv/)
 
-Via pip
+Install as a tool
 
-```pip
-pip install -e git+https://github.com/SubhrajitPrusty/wallgen#egg=wallgen
+```bash
+uv tool install git+https://github.com/SubhrajitPrusty/wallgen
 ```
 
 
 Clone the repository
 
-```
+```bash
 git clone https://github.com/SubhrajitPrusty/wallgen.git
 
 cd wallgen
 
-pip install --editable .
+uv sync
+uv run wallgen --help
 ```
 
 ## Usage

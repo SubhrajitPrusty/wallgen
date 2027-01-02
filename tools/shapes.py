@@ -216,6 +216,10 @@ def genHexagon(width, height, img, outl=None, pic=False, per=1):
     draw = ImageDraw.Draw(img)
 
     ang = 2 * math.pi / 6  # angle inside a hexagon
+    corners = [
+        (radius * math.sin(k * ang), radius * math.cos(k * ang))
+        for k in range(6)
+    ]
     apothem = radius * math.cos(math.pi / 6)  # radius of inner circle
     side = 2 * apothem * math.tan(math.pi / 6)  # length of each side
     hexwidth = 2 * apothem  # horizontal width of a hexagon
@@ -230,13 +234,7 @@ def genHexagon(width, height, img, outl=None, pic=False, per=1):
 
     for i in range(-1, hboxes + 1):
         for j in range(-1, wboxes + 2):
-            points = [
-                (
-                    (x + radius * math.sin(k * ang)),
-                    (y + radius * math.cos(k * ang)),
-                )
-                for k in range(6)
-            ]
+            points = [(x + dx, y + dy) for dx, dy in corners]
 
             a, b = x, y
             try:  # adj to not overflow
@@ -283,6 +281,10 @@ def genIsometric(width, height, img, outl=None, pic=False, per=1):
     draw = ImageDraw.Draw(img)
 
     ang = 2 * math.pi / 6  # angle inside a hexagon
+    corners = [
+        (radius * math.sin(k * ang), radius * math.cos(k * ang))
+        for k in range(6)
+    ]
     apothem = radius * math.cos(math.pi / 6)  # radius of inner circle
     side = 2 * apothem * math.tan(math.pi / 6)  # length of each side
     hexwidth = 2 * apothem  # horizontal width of a hexagon
@@ -297,13 +299,7 @@ def genIsometric(width, height, img, outl=None, pic=False, per=1):
 
     for i in range(-1, hboxes + 1):
         for j in range(wboxes + 2):
-            points = [
-                (
-                    (x + radius * math.sin(k * ang)),
-                    (y + radius * math.cos(k * ang)),
-                )
-                for k in range(6)
-            ]
+            points = [(x + dx, y + dy) for dx, dy in corners]
             # to store the vertices of the individual equilateral triangles
             # that make up a hexagon
             triangle_points = []

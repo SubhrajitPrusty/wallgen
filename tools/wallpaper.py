@@ -1,10 +1,6 @@
 import os
-import re
 import sys
-import ctypes
 import struct
-import subprocess
-import urllib.parse
 
 
 def get_env():
@@ -42,6 +38,11 @@ def is_64bit_windows():
 
 
 def setwallpaper(image_path, relative_path=True):
+    import ctypes
+    import re
+    import subprocess
+    import urllib.parse
+
     host = sys.platform
     desktop = get_env()
     if relative_path:
