@@ -47,9 +47,9 @@ def _log_error(msg):
     Successful runs never pay the loguru import or the log-file setup.
     """
     global _logger_configured
-    if not _logger_configured:
-        from loguru import logger
+    from loguru import logger
 
+    if not _logger_configured:
         os.makedirs(TMP_DIR, exist_ok=True)
         logger.remove()
         logger.add(

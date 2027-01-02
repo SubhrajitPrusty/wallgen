@@ -7,25 +7,23 @@ jobs:
   lint_test:
     # The type of runner that the job will run on
     runs-on: ubuntu-latest
-    
+
     steps:
       - uses: actions/checkout@v6
-      
+
       - name: Setup Python
         uses:  actions/setup-python@v7
         with:
           python-version: '3.14'
-      
+
+      - name: Setup uv
+        run: pip install uv
+
       - name: Setup environment
-        run: |
-          pip install setuptools wheel
-          pip install numpy
-          pip install -e .
-          
+        run: uv sync --frozen
+
       - name: flake
-        run: |
-          pip install flake8
-          flake8
+        run: uv run flake8 wallgen.py tools tests
 
   commandline_test:
     runs-on: ubuntu-latest
@@ -37,29 +35,32 @@ jobs:
         uses:  actions/setup-python@v7
         with:
           python-version: '3.14'
-      
+
+      - name: Setup uv
+        run: pip install uv
+
       - name: Setup environment
-        run: |
-          pip install setuptools wheel
-          pip install numpy
-          pip install -e .
+        run: uv sync --frozen
 
       - name: test commandline help
         run: |
-          bash tests/test_help.sh
+          uv run bash tests/test_help.sh
+      - name: unit tests
+        run: |
+          uv run python -m unittest discover -s tests -p "test_*.py"
       - name: test commandline poly
         run: |
-          bash tests/test_poly.sh
+          uv run bash tests/test_poly.sh
       - name: test commandline poly together
         run: |
-          wallgen poly 1000 -c "#ff0000" -c "#00ddff" -p 500 -o "#2c2c2c" -sw 5 -sc 4 -n test
+          uv run wallgen poly 1000 -c "#ff0000" -c "#00ddff" -p 500 -o "#2c2c2c" -sw 5 -sc 4 -n test
       - name: test commandline shape
         run: |
-          bash tests/test_shape.sh
+          uv run bash tests/test_shape.sh
       - name: test commandline shape together
         run: |
-          wallgen shape 1000 -t sq -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
-          wallgen shape 1000 -t hex -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
-          wallgen shape 1000 -t dia -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
-          wallgen shape 1000 -t tri -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
-          wallgen shape 1000 -t iso -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
+          uv run wallgen shape 1000 -t sq -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
+          uv run wallgen shape 1000 -t hex -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
+          uv run wallgen shape 1000 -t dia -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
+          uv run wallgen shape 1000 -t tri -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4
+          uv run wallgen shape 1000 -t iso -c "#ff0000" -c "#00ddff" -p 5 -o "#2c2c2c" -sw 5 -sc 4

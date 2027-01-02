@@ -1,6 +1,0 @@
-pillow
-click
-scipy
-numpy
-scikit-image
-loguru
