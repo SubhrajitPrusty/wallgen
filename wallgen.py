@@ -9,11 +9,9 @@ import tempfile
 from random import choice, randint
 
 import click
-import numpy as np
-from loguru import logger
-from skimage import color
 
 from tools.wallpaper import setwallpaper
+from tools.render import save_png, shrink
 from tools.points import genPoints, genSmartPoints
 from tools.gradient import (
     Image,
@@ -36,21 +34,35 @@ from tools.shapes import (
 
 CONTEXT_SETTINGS = dict(help_option_names=["-h", "--help"])
 TMP_DIR = os.path.join(tempfile.gettempdir(), "wallgen")
-os.makedirs(TMP_DIR, exist_ok=True)
-
-logger.remove()
-logger.add(
-    os.path.join(TMP_DIR, "wallgen.log"),
-    rotation="5 MB",
-    backtrace=True,
-    diagnose=True,
-    enqueue=True,
-    catch=True,
-    level="WARNING",
-)
 
 MAX_POINTS = 20000
 MIN_POINTS = 3
+
+_logger_configured = False
+
+
+def _log_error(msg):
+    """Log an error, importing and configuring loguru only on first use.
+
+    Successful runs never pay the loguru import or the log-file setup.
+    """
+    global _logger_configured
+    if not _logger_configured:
+        from loguru import logger
+
+        os.makedirs(TMP_DIR, exist_ok=True)
+        logger.remove()
+        logger.add(
+            os.path.join(TMP_DIR, "wallgen.log"),
+            rotation="5 MB",
+            backtrace=True,
+            diagnose=True,
+            enqueue=True,
+            catch=True,
+            level="WARNING",
+        )
+        _logger_configured = True
+    logger.error(msg)
 
 
 @click.group(context_settings=CONTEXT_SETTINGS)
@@ -142,7 +154,7 @@ def poly(
         error = "Invalid scale value"
 
     if error:
-        logger.error(error)
+        _log_error(error)
         click.secho(error, fg="red", err=True)
         sys.exit(1)
 
@@ -154,13 +166,13 @@ def poly(
     if colors:
         if len(colors) < 2:
             error = "One color gradient not possible."
-            logger.error(error)
+            _log_error(error)
             click.secho(error, fg="red", err=True)
             sys.exit(1)
         try:
             cs = [tuple(bytes.fromhex(c[1:])) for c in colors]
         except Exception as e:
-            logger.error(e)
+            _log_error(e)
             click.secho("Invalid color hex", fg="red", err=True)
             sys.exit(1)
         img = nGradient(nside, *cs)
@@ -186,7 +198,7 @@ def poly(
                 try:
                     outline = tuple(bytes.fromhex(outline[1:]))
                 except Exception as e:
-                    logger.error(e)
+                    _log_error(e)
                     click.secho("Invalid color hex", fg="red", err=True)
                     sys.exit(1)
 
@@ -199,9 +211,7 @@ def poly(
 
         print("\r", end="")
         print("Making final tweaks", end="")
-        img = img.resize(
-            (side // scale, side // scale), resample=Image.BICUBIC
-        )
+        img = shrink(img, scale)
 
     if show:
         img.show()
@@ -210,10 +220,10 @@ def poly(
 
     if name:
         file_name = f"{name}.png"
-        img.save(file_name)
+        save_png(img, file_name)
     else:
         file_name = f"wall-{int(time.time())}.png"
-        img.save(file_name)
+        save_png(img, file_name)
 
     print("\r", end="")
     print(f"Image is stored at {file_name}")
@@ -223,7 +233,7 @@ def poly(
         if ret:
             click.secho(msg, fg="green")
         else:
-            logger.error(msg)
+            _log_error(msg)
             click.secho(msg, fg="red")
 
 
@@ -317,7 +327,7 @@ def shape(
             error = f"Error {percent} : Percent range 1-10"
 
     if error:
-        logger.error(error)
+        _log_error(error)
         click.secho(error, fg="red", err=True)
         sys.exit(1)
 
@@ -326,13 +336,13 @@ def shape(
     if colors:
         if len(colors) < 2:
             error = "One color gradient not possible."
-            logger.error(error)
+            _log_error(error)
             click.secho(error, fg="red", err=True)
             sys.exit(1)
         try:
             cs = [tuple(bytes.fromhex(c[1:])) for c in colors]
         except Exception as e:
-            logger.error(e)
+            _log_error(e)
             click.secho("Invalid color hex", fg="red", err=True)
             sys.exit(1)
         img = nGradient(side, *cs)
@@ -352,7 +362,7 @@ def shape(
             try:
                 outline = tuple(bytes.fromhex(outline[1:]))
             except Exception as e:
-                logger.error(e)
+                _log_error(e)
                 click.secho("Invalid color hex", fg="red", err=True)
                 sys.exit(1)
 
@@ -373,14 +383,14 @@ def shape(
         error = """
         No shape given. To see list of shapes \"wallgen shape --help\"
         """
-        logger.error(error)
+        _log_error(error)
         click.secho(error, fg="red", err=True)
         sys.exit(1)
 
     print("\r", end="")
     print("Making final tweaks", end="")
 
-    img = img.resize((side // scale, side // scale), resample=Image.BICUBIC)
+    img = shrink(img, scale)
 
     if show:
         img.show()
@@ -389,10 +399,10 @@ def shape(
 
     if name:
         file_name = f"{name}.png"
-        img.save(file_name)
+        save_png(img, file_name)
     else:
         file_name = f"wall-{int(time.time())}.png"
-        img.save(file_name)
+        save_png(img, file_name)
 
     print("\r", end="")
     print(f"Image is stored at {file_name}")
@@ -401,7 +411,7 @@ def shape(
         if ret:
             click.secho(msg, fg="green")
         else:
-            logger.error(msg)
+            _log_error(msg)
             click.secho(msg, fg="red")
 
 
@@ -432,7 +442,7 @@ def slants(side, show, name, swirl, set_wall, gradient, invert):
         error = "Image too small. Minimum size 50"
 
     if error:
-        logger.error(error)
+        _log_error(error)
         click.secho(error, fg="red", err=True)
         sys.exit(1)
 
@@ -444,7 +454,7 @@ def slants(side, show, name, swirl, set_wall, gradient, invert):
 
     print("\r", end="")
     print("Making final tweaks", end="")
-    img = img.resize((side // scale, side // scale), resample=Image.BICUBIC)
+    img = shrink(img, scale)
 
     if swirl:
         img = swirl_image(img, swirl)
@@ -456,10 +466,10 @@ def slants(side, show, name, swirl, set_wall, gradient, invert):
 
     if name:
         file_name = f"{name}.png"
-        img.save(file_name)
+        save_png(img, file_name)
     else:
         file_name = f"wall-{int(time.time())}.png"
-        img.save(file_name)
+        save_png(img, file_name)
 
     print("\r", end="")
     print(f"Image is stored at {file_name}")
@@ -468,7 +478,7 @@ def slants(side, show, name, swirl, set_wall, gradient, invert):
         if ret:
             click.secho(msg, fg="green")
         else:
-            logger.error(msg)
+            _log_error(msg)
             click.secho(msg, fg="red")
 
 
@@ -518,7 +528,7 @@ def pic_poly(image, points, show, outline, name, smart, set_wall):
         error = None
 
     if error:
-        logger.error(error)
+        _log_error(error)
         click.secho(error, fg="red", err=True)
         sys.exit(1)
 
@@ -534,7 +544,7 @@ def pic_poly(image, points, show, outline, name, smart, set_wall):
             try:
                 outline = tuple(bytes.fromhex(outline[1:]))
             except Exception as e:
-                logger.error(e)
+                _log_error(e)
                 click.secho("Invalid color hex", fg="red", err=True)
                 sys.exit(1)
 
@@ -550,10 +560,7 @@ def pic_poly(image, points, show, outline, name, smart, set_wall):
     n_height = height + 2 * hshift
 
     if smart:
-        # Sobel Edge
-        ski_img = np.array(img)
-        gray_img = color.rgb2gray(ski_img)
-        pts = genSmartPoints(gray_img)
+        pts = genSmartPoints(img)
     else:
         pts = genPoints(points, n_width, n_height)
 
@@ -574,10 +581,10 @@ def pic_poly(image, points, show, outline, name, smart, set_wall):
 
     if name:
         file_name = f"{name}.png"
-        final_img.save(file_name)
+        save_png(final_img, file_name)
     else:
         file_name = f"wall-{int(time.time())}.png"
-        final_img.save(file_name)
+        save_png(final_img, file_name)
 
     print("\r", end="")
     print(f"Image is stored at {file_name}")
@@ -587,7 +594,7 @@ def pic_poly(image, points, show, outline, name, smart, set_wall):
         if ret:
             click.secho(msg, fg="green")
         else:
-            logger.error(msg)
+            _log_error(msg)
             click.secho(msg, fg="red")
 
 
@@ -639,7 +646,7 @@ def pic_shape(image, shape, show, outline, name, percent, set_wall):
             error = "Percent range 1-10"
 
     if error:
-        logger.error(error)
+        _log_error(error)
         click.secho(error, fg="red", err=True)
         sys.exit(1)
 
@@ -655,8 +662,8 @@ def pic_shape(image, shape, show, outline, name, percent, set_wall):
             try:
                 outline = tuple(bytes.fromhex(outline[1:]))
             except Exception as e:
-                logger.error(type(e).__name__)
-                logger.error(e)
+                _log_error(type(e).__name__)
+                _log_error(e)
                 click.secho("Invalid color hex", fg="red", err=True)
                 sys.exit(1)
 
@@ -677,7 +684,7 @@ def pic_shape(image, shape, show, outline, name, percent, set_wall):
         error = """
         No shape given. To see list of shapes \"wallgen pic shape --help\"
         """
-        logger.error(error)
+        _log_error(error)
         click.secho(error, fg="red", err=True)
         sys.exit(1)
 
@@ -691,10 +698,10 @@ def pic_shape(image, shape, show, outline, name, percent, set_wall):
 
     if name:
         file_name = f"{name}.png"
-        img.save(file_name)
+        save_png(img, file_name)
     else:
         file_name = f"wall-{int(time.time())}.png"
-        img.save(file_name)
+        save_png(img, file_name)
 
     print("\r", end="")
     print(f"Image is stored at {file_name}")
@@ -703,7 +710,7 @@ def pic_shape(image, shape, show, outline, name, percent, set_wall):
         if ret:
             click.secho(msg, fg="green")
         else:
-            logger.error(msg)
+            _log_error(msg)
             click.secho(msg, fg="red")
 
 
